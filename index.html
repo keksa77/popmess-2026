@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pop Messe 2026 — Harmonogram</title>
+<style>
+  :root{
+    --yellow:#FFE800; --yellow-soft:#FFF15C; --black:#111111; --ink:#1a1a1a;
+    --velodrom:#f5a800; --favorit:#8fd460; --brno:#6db6ff; --ploom:#ff7d9c;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    font-family:"Arial Black","Helvetica Neue",Arial,sans-serif;
+    background:var(--yellow); color:var(--ink); min-height:100vh;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:20px 14px 80px;}
+  header{padding:18px 0 6px;}
+  h1{font-size:2rem;letter-spacing:-1px;text-transform:uppercase;line-height:1;}
+  h1 span{background:var(--black);color:var(--yellow);padding:2px 8px;display:inline-block;transform:skew(-6deg);}
+  .sub{font-family:Arial,sans-serif;font-weight:bold;margin-top:8px;font-size:.95rem;}
+  .tabs{display:flex;gap:8px;margin:20px 0 10px;}
+  .tab{
+    flex:1;border:3px solid var(--black);background:transparent;color:var(--black);
+    font-family:inherit;font-size:1rem;padding:10px 4px;cursor:pointer;text-transform:uppercase;
+    transition:all .15s;
+  }
+  .tab small{display:block;font-family:Arial,sans-serif;font-weight:bold;font-size:.7rem;margin-top:2px;}
+  .tab.active{background:var(--black);color:var(--yellow);}
+  .filters{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 18px;}
+  .chip{
+    border:2px solid var(--black);background:transparent;font-family:Arial,sans-serif;font-weight:bold;
+    font-size:.78rem;padding:5px 12px;border-radius:999px;cursor:pointer;
+  }
+  .chip.active{color:#fff;}
+  .chip.active[data-stage="Velodrom"]{background:var(--velodrom);border-color:var(--velodrom);color:#111;}
+  .chip.active[data-stage="Favorit"]{background:var(--favorit);border-color:var(--favorit);color:#111;}
+  .chip.active[data-stage="Brno"]{background:var(--brno);border-color:var(--brno);color:#111;}
+  .chip.active[data-stage="Ploom"]{background:var(--ploom);border-color:var(--ploom);color:#111;}
+  .chip.active[data-stage="*"]{background:var(--black);color:var(--yellow);}
+  .card{
+    background:#fffef2;border:3px solid var(--black);margin-bottom:14px;
+    box-shadow:6px 6px 0 var(--black);overflow:hidden;
+  }
+  .card-head{display:flex;align-items:stretch;gap:0;}
+  .time{
+    background:var(--black);color:var(--yellow);font-size:.95rem;padding:12px 10px;
+    display:flex;flex-direction:column;justify-content:center;min-width:96px;text-align:center;
+  }
+  .time small{font-family:Arial,sans-serif;font-weight:bold;font-size:.72rem;opacity:.85;}
+  .head-main{padding:10px 12px;flex:1;}
+  .artist{font-size:1.15rem;line-height:1.15;}
+  .stagebadge{
+    display:inline-block;font-family:Arial,sans-serif;font-weight:bold;font-size:.68rem;
+    text-transform:uppercase;padding:2px 9px;border-radius:999px;margin-top:6px;border:2px solid var(--black);
+  }
+  .st-Velodrom{background:var(--velodrom);} .st-Favorit{background:var(--favorit);}
+  .st-Brno{background:var(--brno);} .st-Ploom{background:var(--ploom);}
+  .tracks{border-top:2px dashed var(--black);padding:8px 12px 10px;background:#fffef2;}
+  .tracks-label{font-family:Arial,sans-serif;font-weight:bold;font-size:.68rem;text-transform:uppercase;letter-spacing:.6px;opacity:.6;margin-bottom:6px;}
+  .track-btn{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:none;
+    font-family:Arial,sans-serif;font-weight:bold;font-size:.9rem;padding:7px 4px;cursor:pointer;border-radius:6px;
+  }
+  .track-btn:hover{background:var(--yellow-soft);}
+  .play-ico{
+    flex:none;width:26px;height:26px;border-radius:50%;background:#1DB954;color:#fff;display:flex;
+    align-items:center;justify-content:center;font-size:.7rem;padding-left:2px;
+  }
+  .embed-slot iframe{border:none;border-radius:12px;width:100%;height:80px;margin:4px 0;}
+  .nofound{font-family:Arial,sans-serif;font-weight:bold;font-size:.85rem;opacity:.75;padding:6px 4px;}
+  .nofound a{color:#111;}
+  .note{font-family:Arial,sans-serif;font-size:.72rem;font-weight:bold;opacity:.55;margin-top:4px;}
+  footer{font-family:Arial,sans-serif;font-size:.75rem;font-weight:bold;margin-top:30px;opacity:.7;line-height:1.5;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span>POP MESSE</span> 2026</h1>
+    <div class="sub">Brno · Velodrom · 6.–8. 8. 2026 — harmonogram s top skladbami interpretů</div>
+  </header>
+
+  <div class="tabs" id="tabs"></div>
+  <div class="filters" id="filters"></div>
+  <div id="list"></div>
+
+  <footer>
+    Kliknutím na skladbu se načte Spotify přehrávač (30s ukázka, po přihlášení celá skladba).<br>
+    U DJs a menších projektů, kteří na Spotify nejsou, vede odkaz na vyhledávání.<br>
+    Sety po půlnoci patří k programu předchozího dne. Zdroj programu: oficiální timeline Pop Messe.
+  </footer>
+</div>
+
+<script>
+const DAYS = [
+  {key:"ct", label:"Čtvrtek", date:"6. 8."},
+  {key:"pa", label:"Pátek", date:"7. 8."},
+  {key:"so", label:"Sobota", date:"8. 8."}
+];
+
+// t: [title, spotifyTrackId] ; searchQ = fallback query when artist missing on Spotify
+const DATA = {
+ct:[
+ {time:"16:30–18:00",stage:"Brno",artist:"Raphael Kosmos",tracks:[],searchQ:"Raphael Kosmos"},
+ {time:"17:30–18:30",stage:"Favorit",artist:"Ida The Young",tracks:[["Mr. Pie","76gSETqCpMiSVExxjCPHBM"],["Blue Light","0RPfYMyuoU6njjju5a464c"]]},
+ {time:"17:45–18:45",stage:"Ploom",artist:"Nina Kohout",tracks:[["Flavoured & Eaten","4gRUnrP1kcllp2BaUqKdoL"],["Rhythm of Sirens","7cyzDZI4c5QxmCYrH4rHtt"]]},
+ {time:"18:00–19:30",stage:"Brno",artist:"Demonika",tracks:[["Imminent (Vocal Version)","5c8NCTnP85E2kvtrGRioMJ"],["I Was Bored 2 Make You Happy","2Q9AnDP2A72gkBbRzd29Q8"]]},
+ {time:"18:30–19:30",stage:"Velodrom",artist:"P/\\ST",tracks:[["Balanc","4t5QS1pHB7HgQfvMYg5nm2"],["Pes","4Z8BgoZNwTyzUwNr5RDAKX"]]},
+ {time:"19:15–20:15",stage:"Ploom",artist:"Michajlov",tracks:[["Konzum","6KtDAn1v0snOBfHRehl1kA"],["Slovo chlapa","4wpXNUeBOKJ3wvs6m75FOW"]]},
+ {time:"19:30–20:30",stage:"Favorit",artist:"Boko Yout",tracks:[["GUSTO","3DzgoqqPwtCxvyqKCj9hq7"],["DEMOLITION MAN","4jgt5xF9YT7hIKyQ0QGkZA"]]},
+ {time:"19:30–21:00",stage:"Brno",artist:"Nill Garçon",tracks:[["identity (s Novami)","1s8bHOxfVaG0Wnh8yB0ZA2"]],searchQ:"Nill Garçon"},
+ {time:"20:30–22:00",stage:"Velodrom",artist:"Einstürzende Neubauten",tracks:[["Stella Maris","7dvMhgZE2pOE7nqjhS12MY"],["Sabrina","75XGz4ZeNIzetvjxcMn3EJ"]]},
+ {time:"20:45–21:45",stage:"Ploom",artist:"Gufrau & Victor Kai",tracks:[["Gufrau party","7b9hwEsHn0vCYckClhlila"],["NOBOYFRIENDZONE","6IaP47HuxtTyrXC0nYdmjo"]],note:"skladby Gufrau"},
+ {time:"21:15–22:15",stage:"Brno",artist:"HRTL",tracks:[["Lich (live at Povaleč)","0HLCp1QgagvPDB2JzMhTlJ"]],searchQ:"HRTL"},
+ {time:"22:00–23:00",stage:"Favorit",artist:"Weval (live)",tracks:[["Gimme Some","6170lJSBtiM5trzOtHtdD2"],["DOPAMINE","4Z733kiVJo5a7wG82vFC2Z"]]},
+ {time:"22:00–23:30",stage:"Ploom",artist:"Akira",tracks:[],searchQ:"Akira DJ"},
+ {time:"22:30–00:00",stage:"Brno",artist:"Ben UFO",tracks:[["Rinse: 16 (DJ mix)","6kwrdIvoDtQ9oD1JZ9j3pn"]],searchQ:"Ben UFO"},
+ {time:"23:00–00:00",stage:"Velodrom",artist:"Anna von Hausswolff",tracks:[["Mountains Crave","4TZUhRVScbwP5RByjeCdJN"],["Stranger","4RrCnjxrrztPRG0LGQSQDT"]]},
+ {time:"00:00–01:45",stage:"Ploom",artist:"Kangding Ray (DJ set)",tracks:[["Amber Decay","1QxqKQlPuhIMxxOzSdETnq"],["Sirāt","2BKZEFkZPintUKeMy3KI9k"]]}
+],
+pa:[
+ {time:"17:30–18:30",stage:"Velodrom",artist:"Island Mint",tracks:[["Irreality","4RyQFjR4DfK5th2VZ63kLj"],["Suburbs","5y9KZ3qP1wiSFtIzUJVCxG"]]},
+ {time:"17:30–19:00",stage:"Brno",artist:"Ban Jarnet",tracks:[],searchQ:"Ban Jarnet"},
+ {time:"18:00–19:00",stage:"Ploom",artist:"Athena Chlebová",tracks:[["Párky na splátky","06Klz4PWSr9OuJdk3q9qDf"],["Mýmu klukovi","4pZ47kpCVKLsfA2OGFwsJ6"]]},
+ {time:"18:30–19:30",stage:"Favorit",artist:"The Prostitutes",tracks:[["Skid Row","4iZQvXnabcQHpPv1SGRhVw"],["Heart of Stone","11jakVIccKQkvb2aqoITvV"]]},
+ {time:"19:00–20:30",stage:"Brno",artist:"PSJ & NCOL",tracks:[],searchQ:"PSJ NCOL"},
+ {time:"19:30–20:30",stage:"Velodrom",artist:"Jadu Heart",tracks:[["Burning Hour","2dje3ZBu1j1r0QfR7mtS0l"],["The Cure","2m5YtiQtdG0oYj3i7OSBUV"]]},
+ {time:"20:00–21:00",stage:"Ploom",artist:"Bratři",tracks:[["Blocks","3rLt9q0q0x3xigaLPm3sYZ"]],searchQ:"Bratři"},
+ {time:"20:30–21:30",stage:"Favorit",artist:"Dukla",tracks:[["Josef a bratři jeho","6Wvfh0cl66P3QxKrrBuxLH"],["I. P. Pavlova","652tgnVk21kT6IIwmSg8Q0"]]},
+ {time:"20:30–22:00",stage:"Brno",artist:"Mina Galán",tracks:[["Bate","0OS7nV8YfcM75XCNxNxkZj"],["LA","2YhdQt7bU79UE2VcH9Wizt"]]},
+ {time:"21:30–22:30",stage:"Velodrom",artist:"Obongjayar",tracks:[["I Wish It Was Me","3ghmdRTijueJLRzswc779P"],["Point and Kill","52y4KhkcAbYcogFg2u7UVP"]]},
+ {time:"22:00–23:00",stage:"Ploom",artist:"OHM SQUARE 30",tracks:[["Wounds On a Cherry Tree (Remix)","1tgNW3VBFPlUSIGtcvkKw6"],["Who Needs Love?","7bm6LEZhRsou4L0IqpJkxD"]]},
+ {time:"22:00–23:30",stage:"Brno",artist:"FVLCRVM (DJ set)",tracks:[["Daily Routine","530QOEurKLGZsoUoGvkUvo"],["Hotel Kyjev","2v5sOuRdEdG7pjIRJKyl43"]]},
+ {time:"22:30–23:30",stage:"Favorit",artist:"Nation of Language",tracks:[["Weak In Your Light","4odb2UIgc0u22MNV7p4iQq"],["On Division St","0gUJlYlu4cV90iyV2gTUmr"]]},
+ {time:"23:30–00:45",stage:"Velodrom",artist:"Oklou",tracks:[["harvest sky","3M8bJdRfYj1S5iKZIgwAnH"],["god's chariots","6xoKWTiw0jVO3IvEKLxMSs"]]},
+ {time:"23:30–01:00",stage:"Brno",artist:"SHERELLE",tracks:[["JUNGLE TEKNAH","6mkUiZo2HxpxWFCCRymaRG"],["160 DOWN THE A406","4CFmHOYOI4Dp9T9AitN1aC"]]},
+ {time:"00:00–01:30",stage:"Ploom",artist:"mødʌki",tracks:[],searchQ:"modaki"},
+ {time:"01:30–03:00",stage:"Ploom",artist:"KiNK",tracks:[],searchQ:"KiNK"}
+],
+so:[
+ {time:"17:30–18:30",stage:"Velodrom",artist:"Good Times Only",tracks:[["Letní třešně bejvaj nejsladší","32Gky3gDvCtSx3zdM7qXLU"],["Pro tebe cool","5YzudRHUa33euRKVXMsVav"]]},
+ {time:"17:30–19:00",stage:"Brno",artist:"Kletis",tracks:[["The Muve","71vdqJl2L87vig1UgwiP8L"],["Forbidden Dance","0Nij6yzSP9g6ipr9ofXslL"]]},
+ {time:"18:00–19:00",stage:"Ploom",artist:"PVNCH",tracks:[["300303","6DM7jUyhZoOxG67yJsQ3cf"],["От так от","01LI20RxsrCK1EKoK6iKLg"]]},
+ {time:"18:30–19:30",stage:"Favorit",artist:"Mutanti hledaj východisko",tracks:[["ČAU ČAU ČAU","1LPeJ7P3Dhu9PrL4fYc7TX"],["Du prát","1JOivMDVqh7SVfKfwmbcoF"]]},
+ {time:"19:00–20:30",stage:"Brno",artist:"César Chunk",tracks:[["1 + 1 = 3","3CddHnK25sqXW2WBuMIfpC"],["Huaynito","1LEXfIZdZP25ZObMhZGRXd"]]},
+ {time:"19:30–20:30",stage:"Velodrom",artist:"Richard Müller",tracks:[["Svet sa zbláznil","53E60ikOaISCfVOJPbsS8G"],["Po schodoch","23jdbqqdziTkAVbYVnIuRk"]]},
+ {time:"20:00–21:00",stage:"Ploom",artist:"Hey Yendo a Rainer",tracks:[["Psychonauti","3nRcixWimZCguyTAHjdv2l"],["Generace Z","17rJjMRSeUFvkwL0draDPD"]],note:"skladby Hey Yendo"},
+ {time:"20:30–21:30",stage:"Favorit",artist:"58G",tracks:[["Všechno sport","2zwyMsXnHnwdIA404i0A7p"],["Rewind","3wU3JGqZ55IoAtBCjC3PKf"]]},
+ {time:"20:30–22:00",stage:"Brno",artist:"Rozkvět B2B HARSHMELLOW",tracks:[["FORGET ME NOT (feat. Malvina)","1gBMRbjz0UzlhtMYEghrVT"],["ZACLONY","3d1sAr95OGTsxAgZDCxGOk"]],note:"skladby HARSHMELLOW"},
+ {time:"21:30–22:30",stage:"Velodrom",artist:"Fat Dog",tracks:[["Peace Song","2FPcTfECQrZviBAarAHv1f"],["Go Fuck Urself","6Jr1FqvrGFjYJgUzaS8CGP"]]},
+ {time:"22:00–23:00",stage:"Ploom",artist:"Kill Your Rap Idols",tracks:[],searchQ:"Kill Your Rap Idols"},
+ {time:"22:00–23:30",stage:"Brno",artist:"Logic1000",tracks:[["What You Like","0h6ENY9kDXxfbbfnX3onPR"],["All In For You (feat. KUČKA)","7dnWj4jcFqGbRhc3eyr66W"]]},
+ {time:"22:30–23:30",stage:"Favorit",artist:"Current Joys",tracks:[["Kids","6cMMZ2pdP4PkYsVJqX2WUh"],["Televisions","58AnWrEk6nkQfAeDMlXjLI"]]},
+ {time:"23:30–01:00",stage:"Velodrom",artist:"Overmono",tracks:[["Good Lies","1ZnghCVtXCrtmKJH32z4UK"],["So U Kno","1YGxSgWIWqxKuLLocPVxhC"]]},
+ {time:"23:30–01:00",stage:"Brno",artist:"Ahadadream",tracks:[["TAKA","645e3XeVtB7QYpl3RdJBil"]],searchQ:"Ahadadream"},
+ {time:"00:00–01:30",stage:"Ploom",artist:"Samurai Breaks",tracks:[["Sunshine Dreaming","7eJRp8OPeNWVAks6zXlCZd"],["Violent Violin's","00iCduf5hNZtYLAMFqSB7s"]]},
+ {time:"01:30–02:45",stage:"Ploom",artist:"okgiorgio",tracks:[["ko improvviso","6Mp0N2s3xfqnyx9feDmJ0z"],["ok :)","5QTT9PQDW6CSl1UByi5nxt"]]}
+]
+};
+
+const STAGES = ["*","Velodrom","Favorit","Brno","Ploom"];
+let curDay = "ct";
+let curStage = "*";
+
+function esc(s){const d=document.createElement("div");d.textContent=s;return d.innerHTML;}
+
+function renderTabs(){
+  const el = document.getElementById("tabs");
+  el.innerHTML = "";
+  DAYS.forEach(d=>{
+    const b=document.createElement("button");
+    b.className="tab"+(d.key===curDay?" active":"");
+    b.innerHTML=esc(d.label)+"<small>"+esc(d.date)+"</small>";
+    b.onclick=()=>{curDay=d.key;renderTabs();renderList();};
+    el.appendChild(b);
+  });
+}
+
+function renderFilters(){
+  const el=document.getElementById("filters");
+  el.innerHTML="";
+  STAGES.forEach(s=>{
+    const b=document.createElement("button");
+    b.className="chip"+(s===curStage?" active":"");
+    b.dataset.stage=s;
+    b.textContent = s==="*" ? "Všechny stage" : s+" stage";
+    b.onclick=()=>{curStage=s;renderFilters();renderList();};
+    el.appendChild(b);
+  });
+}
+
+function trackRow(t){
+  const wrapper=document.createElement("div");
+  wrapper.className="embed-slot";
+  const btn=document.createElement("button");
+  btn.className="track-btn";
+  btn.innerHTML='<span class="play-ico">▶</span><span>'+esc(t[0])+'</span>';
+  btn.onclick=()=>{
+    const ifr=document.createElement("iframe");
+    ifr.src="https://open.spotify.com/embed/track/"+t[1]+"?utm_source=generator";
+    ifr.allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+    ifr.loading="lazy";
+    wrapper.replaceChild(ifr,btn);
+  };
+  wrapper.appendChild(btn);
+  return wrapper;
+}
+
+function renderList(){
+  const el=document.getElementById("list");
+  el.innerHTML="";
+  DATA[curDay].filter(x=>curStage==="*"||x.stage===curStage).forEach(item=>{
+    const card=document.createElement("div");card.className="card";
+    const head=document.createElement("div");head.className="card-head";
+    const [from,to]=item.time.split("–");
+    head.innerHTML='<div class="time">'+esc(from)+'<small>→ '+esc(to)+'</small></div>'+
+      '<div class="head-main"><div class="artist">'+esc(item.artist)+'</div>'+
+      '<span class="stagebadge st-'+esc(item.stage)+'">'+esc(item.stage)+' stage</span></div>';
+    card.appendChild(head);
+
+    const tr=document.createElement("div");tr.className="tracks";
+    if(item.tracks.length){
+      tr.innerHTML='<div class="tracks-label">Nejstreamovanější skladby</div>';
+      item.tracks.forEach(t=>tr.appendChild(trackRow(t)));
+      if(item.tracks.length===1){
+        const n=document.createElement("div");n.className="note";
+        n.textContent="Na Spotify je jen tahle jedna vhodná skladba.";
+        tr.appendChild(n);
+      }
+      if(item.note){
+        const n=document.createElement("div");n.className="note";n.textContent="("+item.note+")";
+        tr.appendChild(n);
+      }
+    }else{
+      const q=encodeURIComponent(item.searchQ||item.artist);
+      tr.innerHTML='<div class="nofound">Interpret není na Spotify dohledatelný — '+
+        '<a href="https://open.spotify.com/search/'+q+'" target="_blank" rel="noopener">zkusit vyhledat ↗</a></div>';
+    }
+    card.appendChild(tr);
+    el.appendChild(card);
+  });
+}
+
+renderTabs();renderFilters();renderList();
+</script>
+</body>
+</html>
